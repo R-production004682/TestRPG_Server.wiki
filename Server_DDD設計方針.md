@@ -1,0 +1,303 @@
+## 目的
+
+このページは、APIサーバー側の設計方針をまとめる。
+
+サーバーはDDDを目標とし、ControllerやDB都合ではなく、ゲームルールを中心に設計する。
+
+## サーバーの責務
+
+サーバーは以下を担当する。
+
+- プレイヤーデータの管理
+- マスタデータの提供
+- 戦闘結果の検証
+- 経験値、ゴールド、レベルアップの処理
+- 所持品、装備、ショップ購入の処理
+- クエスト進行管理
+- ランキング集計
+- DB更新
+- トランザクション制御
+
+## DDDで大事にする方針
+
+- Controllerにゲームルールを書かない
+- DBテーブルとDomainモデルを完全一致させない
+- Application層はユースケースを表現する
+- Domain層にゲームルールを置く
+- Infrastructure層にDBアクセスを閉じ込める
+- RepositoryはDomain目線のインターフェースにする
+- トランザクション境界はApplication Serviceで管理する
+
+## レイヤー構成
+
+```text
+Presentation
+  Controllers
+
+Application
+  UseCases
+  Application Services
+  DTOs
+
+Domain
+  Entities
+  Value Objects
+  Aggregates
+  Domain Services
+  Repository Interfaces
+
+Infrastructure
+  Persistence
+  Repository Implementations
+  DbContext
+  External Services
+```
+
+## 依存方向
+
+```text
+Presentation -> Application -> Domain
+Infrastructure -> Domain
+Infrastructure -> Application
+```
+
+Domain層は、Presentation層、Application層、Infrastructure層に依存しない。
+
+## 境界づけられたコンテキスト案
+
+初期段階では、以下を大きな境界として扱う。
+
+| コンテキスト | 内容 |
+| --- | --- |
+| Player | プレイヤー、レベル、経験値、ゴールド |
+| Inventory | 所持アイテム |
+| Equipment | 武器、防具、装備変更 |
+| Battle | 戦闘開始、戦闘結果、報酬 |
+| Shop | 商品購入 |
+| Quest | クエスト進行、報酬受取 |
+| Ranking | ランキング取得 |
+| MasterData | アイテム、武器、防具、敵、レベルなどのマスタ |
+
+## 集約設計案
+
+### Player Aggregate
+
+プレイヤーの基本状態を管理する。
+
+- Player
+- PlayerId
+- PlayerName
+- Level
+- Experience
+- Gold
+- HitPoint
+- MagicPoint
+- PlayerStatus
+
+主な振る舞い:
+
+- GainExperience
+- GainGold
+- PayGold
+- LevelUp
+- RecoverHp
+- RecordWin
+- RecordLoss
+
+### Inventory Aggregate
+
+プレイヤーの所持アイテムを管理する。
+
+- Inventory
+- InventoryItem
+- ItemId
+- Quantity
+
+主な振る舞い:
+
+- AddItem
+- UseItem
+- HasItem
+
+### Equipment Aggregate
+
+プレイヤーの装備状態を管理する。
+
+- Equipment
+- WeaponId
+- ArmorId
+
+主な振る舞い:
+
+- EquipWeapon
+- EquipArmor
+- CalculateTotalStatus
+
+### Battle Aggregate
+
+戦闘単位の情報を管理する。
+
+- BattleSession
+- BattleId
+- BattleResult
+- BattleReward
+
+主な振る舞い:
+
+- Start
+- Finish
+- CalculateReward
+
+### Quest Aggregate
+
+プレイヤーのクエスト進行を管理する。
+
+- PlayerQuest
+- QuestId
+- QuestProgress
+- QuestStatus
+
+主な振る舞い:
+
+- Progress
+- Complete
+- ReceiveReward
+
+## Value Object案
+
+| Value Object | 内容 |
+| --- | --- |
+| PlayerId | プレイヤーID |
+| PlayerName | プレイヤー名 |
+| Experience | 経験値 |
+| Gold | 所持金 |
+| HitPoint | HP |
+| MagicPoint | MP |
+| AttackPower | 攻撃力 |
+| DefensePower | 防御力 |
+| BattleId | 戦闘ID |
+| Reward | 報酬 |
+
+## Application Service案
+
+| Application Service | ユースケース |
+| --- | --- |
+| CreatePlayerUseCase | プレイヤー作成 |
+| GetPlayerUseCase | プレイヤー取得 |
+| GetMasterDataUseCase | マスタデータ取得 |
+| StartBattleUseCase | 戦闘開始 |
+| FinishBattleUseCase | 戦闘結果保存 |
+| GetInventoryUseCase | 所持品取得 |
+| UseItemUseCase | アイテム使用 |
+| ChangeEquipmentUseCase | 装備変更 |
+| PurchaseProductUseCase | 商品購入 |
+| GetQuestsUseCase | クエスト一覧取得 |
+| ReceiveQuestRewardUseCase | クエスト報酬受取 |
+| GetRankingUseCase | ランキング取得 |
+
+## Repository Interface案
+
+Domain層またはApplication層にインターフェースを置く。
+
+```csharp
+public interface IPlayerRepository
+{
+    Task<Player?> FindByIdAsync(PlayerId playerId);
+    Task SaveAsync(Player player);
+}
+```
+
+```csharp
+public interface IBattleLogRepository
+{
+    Task SaveAsync(BattleLog battleLog);
+}
+```
+
+```csharp
+public interface IMasterDataRepository
+{
+    Task<Enemy?> FindEnemyAsync(EnemyId enemyId);
+    Task<IReadOnlyList<Enemy>> GetEnemiesAsync();
+}
+```
+
+## 戦闘結果保存ユースケース
+
+### 処理概要
+
+```text
+Controller
+  -> FinishBattleUseCase
+    -> PlayerRepository
+    -> MasterDataRepository
+    -> Battle Domain Service
+    -> Player.GainExperience
+    -> Player.GainGold
+    -> Player.LevelUp
+    -> BattleLogRepository
+    -> UnitOfWork.Commit
+```
+
+### 方針
+
+- クライアントから送られた経験値、ゴールドは信用しない
+- 敵マスタから報酬を取得する
+- レベルアップ判定はDomain層に寄せる
+- DB更新はRepository経由で行う
+- トランザクションはApplication層で管理する
+
+## トランザクション境界
+
+以下のユースケースはトランザクションを使用する。
+
+- プレイヤー作成
+- 戦闘結果保存
+- アイテム使用
+- 装備変更
+- ショップ購入
+- クエスト報酬受取
+
+## ディレクトリ構成案
+
+```text
+src/
+  Game.Api/
+    Controllers/
+    Program.cs
+
+  Game.Application/
+    Players/
+    Battles/
+    Inventories/
+    Equipments/
+    Shops/
+    Quests/
+    Rankings/
+    Common/
+
+  Game.Domain/
+    Players/
+    Battles/
+    Inventories/
+    Equipments/
+    Shops/
+    Quests/
+    Rankings/
+    MasterData/
+    Common/
+
+  Game.Infrastructure/
+    Persistence/
+    Repositories/
+    Migrations/
+```
+
+## 実装時の注意
+
+- Controllerは薄くする
+- Entityにsetterを無闇に公開しない
+- DB更新用の都合をDomainモデルに持ち込みすぎない
+- DTOとDomainモデルを分ける
+- まずはシンプルに作り、複雑化したらContext分割を進める
+
