@@ -1,5 +1,3 @@
-# DB マイグレーション方針
-
 ## 目的
 
 このページは、MySQLのテーブル変更や初期データ投入の方針をまとめる。
@@ -26,6 +24,7 @@ MVP 1では以下のテーブルから作成する。
 - `mst_enemies`
 - `mst_levels`
 - `user_battle_logs`
+- `user_save_data`
 
 ## テーブル命名方針
 
@@ -40,6 +39,8 @@ DBの物理テーブル名には、データ種別が分かるように接頭辞
 - `user_battle_logs`
 - `mst_items`
 - `mst_enemies`
+- `mst_areas`
+- `mst_spells`
 
 C#のDomainモデル名にはDB接頭辞を付けず、`Player` や `Enemy` のように表現する。
 
