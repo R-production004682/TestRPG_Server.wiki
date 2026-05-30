@@ -3,7 +3,6 @@
 このページは、Unityクライアントから呼び出すAPIの詳細仕様をまとめる。
 
 サーバー内部のDDD設計やDB設計は別ページで扱う。
-https://github.com/R-production004682/TestRPG_Server/wiki/DB%E8%A8%AD%E8%A8%88%E8%A9%B3%E7%B4%B0
 
 ## 共通仕様
 
