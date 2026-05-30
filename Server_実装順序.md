@@ -1,5 +1,3 @@
-# Server 実装順序
-
 ## 目的
 
 このページは、RPGゲーム用APIサーバーを実装する順番をまとめる。
@@ -16,7 +14,9 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 6. Enemy一覧APIを実装する
 7. 戦闘結果保存APIを実装する
 8. 経験値、ゴールド、レベルアップ処理を実装する
-9. UnityからAPI通信する
+9. セーブデータ保存APIを実装する
+10. セーブデータ取得APIを実装する
+11. UnityからAPI通信する
 
 ## MVP 1で作成するテーブル
 
@@ -24,6 +24,7 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 - `mst_enemies`
 - `mst_levels`
 - `user_battle_logs`
+- `user_save_data`
 
 ## MVP 1で作成するAPI
 
@@ -31,6 +32,22 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 - `GET /api/players/{playerId}`
 - `GET /api/master/enemies`
 - `POST /api/battles/result`
+- `GET /api/players/{playerId}/save`
+- `POST /api/players/{playerId}/save`
+
+## MVP 2で追加する主な対象
+
+- 所持品、装備、ショップ
+- 宿屋でのHP/MP全回復
+- 魔法マスタ
+- エリアマスタ
+
+## MVP 3で追加する主な対象
+
+- クエスト進行
+- 宝箱取得状態
+- ボス戦
+- ストーリー進行フラグ
 
 ## 実装時の方針
 
