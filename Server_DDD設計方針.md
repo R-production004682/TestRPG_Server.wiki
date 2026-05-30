@@ -14,6 +14,8 @@
 - 経験値、ゴールド、レベルアップの処理
 - 所持品、装備、ショップ購入の処理
 - クエスト進行管理
+- セーブデータ管理
+- 宝箱取得状態、ストーリー進行フラグの管理
 - DB更新
 - トランザクション制御
 
@@ -75,6 +77,8 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | Battle | 戦闘開始、戦闘結果、報酬 |
 | Shop | 商品購入 |
 | Quest | クエスト進行、報酬受取 |
+| World | エリア、宝箱、ストーリー進行 |
+| Save | 現在位置、セーブ、ロード |
 | MasterData | アイテム、武器、防具、敵、レベルなどのマスタ |
 
 ## 集約設計案
@@ -124,12 +128,16 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 - Equipment
 - WeaponId
-- ArmorId
+- HeadArmorId
+- BodyArmorId
+- AccessoryId
 
 主な振る舞い:
 
 - EquipWeapon
-- EquipArmor
+- EquipHeadArmor
+- EquipBodyArmor
+- EquipAccessory
 - CalculateTotalStatus
 
 ### Battle Aggregate
@@ -165,6 +173,35 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - Complete
 - ReceiveReward
 
+### Save Aggregate
+
+プレイヤーのセーブ状態を管理する。
+
+- SaveData
+- CurrentAreaId
+- Position
+- LastSavedAt
+
+主な振る舞い:
+
+- Save
+- Load
+- MoveArea
+
+### World Progress Aggregate
+
+宝箱取得状態やストーリー進行フラグを管理する。
+
+- OpenedChest
+- StoryFlag
+- AreaId
+
+主な振る舞い:
+
+- OpenChest
+- SetStoryFlag
+- UnlockArea
+
 ## Value Object案
 
 | Value Object | 内容 |
@@ -179,6 +216,8 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | DefensePower | 防御力 |
 | BattleId | 戦闘ID |
 | Reward | 報酬 |
+| AreaId | エリアID |
+| SavePosition | セーブ位置 |
 
 ## Application Service案
 
@@ -193,9 +232,12 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | UseItemUseCase | アイテム使用 |
 | ChangeEquipmentUseCase | 装備変更 |
 | PurchaseProductUseCase | 商品購入 |
+| RestAtInnUseCase | 宿屋で回復 |
 | GetQuestsUseCase | クエスト一覧取得 |
 | ReceiveQuestRewardUseCase | クエスト報酬受取 |
-| GetRankingUseCase | ランキング取得 |
+| SaveGameUseCase | セーブ |
+| LoadGameUseCase | ロード |
+| OpenTreasureChestUseCase | 宝箱取得 |
 
 ## Repository Interface案
 
@@ -260,6 +302,9 @@ Controller
 - 装備変更
 - ショップ購入
 - クエスト報酬受取
+- 宿屋で回復
+- セーブ
+- 宝箱取得
 
 ## ディレクトリ構成案
 
