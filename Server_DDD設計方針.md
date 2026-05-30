@@ -14,7 +14,6 @@
 - 経験値、ゴールド、レベルアップの処理
 - 所持品、装備、ショップ購入の処理
 - クエスト進行管理
-- ランキング集計
 - DB更新
 - トランザクション制御
 
@@ -75,7 +74,6 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | Battle | 戦闘開始、戦闘結果、報酬 |
 | Shop | 商品購入 |
 | Quest | クエスト進行、報酬受取 |
-| Ranking | ランキング取得 |
 | MasterData | アイテム、武器、防具、敵、レベルなどのマスタ |
 
 ## 集約設計案
@@ -200,7 +198,7 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 Domain層またはApplication層にインターフェースを置く。
 
 ```csharp
-public interface IPlayerRepository
+public interface IPlayerRepo
 {
     Task<Player?> FindByIdAsync(PlayerId playerId);
     Task SaveAsync(Player player);
@@ -208,14 +206,14 @@ public interface IPlayerRepository
 ```
 
 ```csharp
-public interface IBattleLogRepository
+public interface IBattleLogRepo
 {
     Task SaveAsync(BattleLog battleLog);
 }
 ```
 
 ```csharp
-public interface IMasterDataRepository
+public interface IMasterDataRepo
 {
     Task<Enemy?> FindEnemyAsync(EnemyId enemyId);
     Task<IReadOnlyList<Enemy>> GetEnemiesAsync();
@@ -229,13 +227,13 @@ public interface IMasterDataRepository
 ```text
 Controller
   -> FinishBattleUseCase
-    -> PlayerRepository
-    -> MasterDataRepository
+    -> PlayerRepo
+    -> MasterDataRepo
     -> Battle Domain Service
     -> Player.GainExperience
     -> Player.GainGold
     -> Player.LevelUp
-    -> BattleLogRepository
+    -> BattleLogRepo
     -> UnitOfWork.Commit
 ```
 
@@ -244,7 +242,7 @@ Controller
 - クライアントから送られた経験値、ゴールドは信用しない
 - 敵マスタから報酬を取得する
 - レベルアップ判定はDomain層に寄せる
-- DB更新はRepository経由で行う
+- DB更新はRepos（Repository）経由で行う
 - トランザクションはApplication層で管理する
 
 ## トランザクション境界
