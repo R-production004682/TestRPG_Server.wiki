@@ -36,6 +36,29 @@ DBはMySQLを使用する。
 | マスタデータ | quest_conditions | クエスト条件マスタ |
 | マスタデータ | drop_items | 敵ドロップマスタ |
 
+## テーブル作成順
+
+初期実装では、MVP 1に必要なテーブルから作成する。
+
+1. `players`
+2. `enemies`
+3. `level_master`
+4. `battle_logs`
+
+所持品、装備、ショップ、クエスト関連のテーブルは、MVP 2以降で順次追加する。
+
+## DDL未作成のテーブル
+
+以下のテーブルは設計対象だが、DDLは後続の実装フェーズで追加する。
+
+| テーブル名 | 追加予定 |
+| --- | --- |
+| purchase_logs | MVP 2: ショップ購入 |
+| player_quests | MVP 3: クエスト進行 |
+| quests | MVP 3: クエスト |
+| quest_conditions | MVP 3: クエスト条件 |
+| drop_items | MVP 2またはMVP 3: 敵ドロップ |
+
 ## DDL
 
 ### players
@@ -166,6 +189,10 @@ CREATE TABLE player_equipment (
     CONSTRAINT fk_player_equipment_armor FOREIGN KEY (armor_id) REFERENCES armors(id)
 );
 ```
+
+`player_equipment` は `weapons` / `armors` の存在は外部キーで保証する。
+ただし、「そのプレイヤーが対象の装備を所持しているか」はDB制約だけでは保証しない。
+装備変更時は Application 層で `player_weapons` / `player_armors` を確認し、所持している装備だけを設定できるようにする。
 
 ### enemies
 

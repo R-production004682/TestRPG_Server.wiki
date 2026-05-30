@@ -146,6 +146,9 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - Finish
 - CalculateReward
 
+初期実装では、クライアントから送信された戦闘結果を受け取り、報酬計算とプレイヤー更新をサーバー側で行う。
+ただし、将来的には `BattleSession` を永続化し、戦闘開始から終了までの状態をサーバー側で検証できるようにする。
+
 ### Quest Aggregate
 
 プレイヤーのクエスト進行を管理する。
@@ -241,6 +244,7 @@ Controller
 
 - クライアントから送られた経験値、ゴールドは信用しない
 - 敵マスタから報酬を取得する
+- 勝敗や残HPなど、クライアント送信値の検証方針は段階的に強化する
 - レベルアップ判定はDomain層に寄せる
 - DB更新はRepos（Repository）経由で行う
 - トランザクションはApplication層で管理する

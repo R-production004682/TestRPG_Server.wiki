@@ -1,0 +1,41 @@
+# DB マイグレーション方針
+
+## 目的
+
+このページは、MySQLのテーブル変更や初期データ投入の方針をまとめる。
+
+## 初期段階の方針
+
+学習初期は、A5:SQL Mk-2 や MySQL Workbench からDDLを実行してテーブルを作成する。
+
+ただし、APIサーバーの実装が進んできたら、Entity Framework Core の Migration でDB変更を管理する。
+
+## 運用方針
+
+- テーブル定義はWikiに記録する
+- 実行したDDLはGit管理できる形で残す
+- マスタデータの初期投入SQLも残す
+- 既存テーブルを変更する場合は、変更理由をメモする
+- 本番相当のデータが入ったら、安易にテーブル削除しない
+
+## 初期作成対象
+
+MVP 1では以下のテーブルから作成する。
+
+- `players`
+- `enemies`
+- `level_master`
+- `battle_logs`
+
+## 将来的な候補
+
+APIサーバー実装後は、以下のような構成を検討する。
+
+```text
+Game.Infrastructure
+  Persistence
+  Migrations
+  Seed
+```
+
+マスタデータは、SQLで投入する方法と、アプリ起動時にSeed処理で投入する方法のどちらも検討する。
