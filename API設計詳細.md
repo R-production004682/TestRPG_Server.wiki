@@ -11,13 +11,13 @@
 開発環境:
 
 ```text
-http://localhost:5000/api
+http://localhost:3306/api
 ```
 
 LAN内の別PCから接続する場合:
 
 ```text
-http://<APIサーバーPCのIPアドレス>:5000/api
+http://<APIサーバーPCのIPアドレス>:3306/api
 ```
 
 ### データ形式
