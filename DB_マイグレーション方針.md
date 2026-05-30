@@ -22,10 +22,26 @@
 
 MVP 1では以下のテーブルから作成する。
 
-- `players`
-- `enemies`
-- `level_master`
-- `battle_logs`
+- `user_players`
+- `mst_enemies`
+- `mst_levels`
+- `user_battle_logs`
+
+## テーブル命名方針
+
+DBの物理テーブル名には、データ種別が分かるように接頭辞を付ける。
+
+- ユーザーデータ: `user_`
+- マスタデータ: `mst_`
+
+例:
+
+- `user_players`
+- `user_battle_logs`
+- `mst_items`
+- `mst_enemies`
+
+C#のDomainモデル名にはDB接頭辞を付けず、`Player` や `Enemy` のように表現する。
 
 ## 将来的な候補
 

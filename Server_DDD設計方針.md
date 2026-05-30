@@ -21,6 +21,7 @@
 
 - Controllerにゲームルールを書かない
 - DBテーブルとDomainモデルを完全一致させない
+- DBの物理テーブル名には `user_` / `mst_` 接頭辞を付けるが、Domainモデル名には接頭辞を付けない
 - Application層はユースケースを表現する
 - Domain層にゲームルールを置く
 - Infrastructure層にDBアクセスを閉じ込める
