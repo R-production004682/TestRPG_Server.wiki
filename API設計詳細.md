@@ -81,9 +81,14 @@ Response:
   "data": {
     "playerId": 1,
     "name": "ゆうしゃ",
-    "level": 1,
-    "exp": 0,
-    "gold": 100
+    "gold": 100,
+    "mainUnit": {
+      "unitId": 1,
+      "name": "ゆうしゃ",
+      "job": "HERO",
+      "level": 1,
+      "exp": 0
+    }
   }
 }
 ```
@@ -102,17 +107,26 @@ Response:
   "data": {
     "playerId": 1,
     "name": "ゆうしゃ",
-    "level": 1,
-    "exp": 0,
     "gold": 100,
-    "hp": 30,
-    "maxHp": 30,
-    "mp": 10,
-    "maxMp": 10,
-    "baseAttack": 5,
-    "baseDefense": 3,
-    "totalAttack": 7,
-    "totalDefense": 4
+    "units": [
+      {
+        "unitId": 1,
+        "name": "ゆうしゃ",
+        "job": "HERO",
+        "level": 1,
+        "exp": 0,
+        "hp": 30,
+        "maxHp": 30,
+        "mp": 10,
+        "maxMp": 10,
+        "baseAttack": 5,
+        "baseDefense": 3,
+        "baseAgility": 3,
+        "totalAttack": 7,
+        "totalDefense": 4,
+        "totalAgility": 3
+      }
+    ]
   }
 }
 ```
@@ -143,6 +157,18 @@ GET /api/master/armors
 GET /api/master/enemies
 ```
 
+### 魔法一覧取得
+
+```http
+GET /api/master/spells
+```
+
+### エリア一覧取得
+
+```http
+GET /api/master/areas
+```
+
 ## Inventory API
 
 ### 所持アイテム取得
@@ -170,21 +196,24 @@ Request:
 ### 装備取得
 
 ```http
-GET /api/players/{playerId}/equipment
+GET /api/players/{playerId}/units/{unitId}/equipment
 ```
 
 ### 装備変更
 
 ```http
-POST /api/players/{playerId}/equipment
+POST /api/players/{playerId}/units/{unitId}/equipment
 ```
 
 Request:
 
 ```json
 {
-  "weaponId": 2,
-  "armorId": 1
+  "weaponEquipmentId": 2,
+  "headEquipmentId": null,
+  "bodyEquipmentId": 5,
+  "legsEquipmentId": null,
+  "accessoryEquipmentId": 7
 }
 ```
 
@@ -201,6 +230,7 @@ Request:
 ```json
 {
   "playerId": 1,
+  "unitId": 1,
   "enemyId": 1
 }
 ```
@@ -240,6 +270,7 @@ Request:
 {
   "battleId": "btl_202605300001",
   "playerId": 1,
+  "unitId": 1,
   "enemyId": 1,
   "result": "win",
   "remainingHp": 18,
@@ -297,6 +328,35 @@ Request:
 }
 ```
 
+## Inn API
+
+### 宿屋で休む
+
+```http
+POST /api/players/{playerId}/inn/rest
+```
+
+Request:
+
+```json
+{
+  "areaId": 1
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "playerId": 1,
+    "gold": 90,
+    "units": []
+  }
+}
+```
+
 ## Quest API
 
 ### クエスト一覧取得
@@ -311,7 +371,48 @@ GET /api/players/{playerId}/quests
 POST /api/players/{playerId}/quests/{questId}/reward
 ```
 
+## Save API
+
+### セーブデータ取得
+
+```http
+GET /api/players/{playerId}/save
+```
+
+### セーブデータ保存
+
+```http
+POST /api/players/{playerId}/save
+```
+
+Request:
+
+```json
+{
+  "currentAreaId": 1,
+  "positionKey": "village_square"
+}
+```
+
+## World API
+
+### 宝箱を開ける
+
+```http
+POST /api/players/{playerId}/treasure-chests/{chestId}/open
+```
+
+### ストーリーフラグ取得
+
+```http
+GET /api/players/{playerId}/story-flags
+```
+
 ## Ranking API
+
+ランキングは初期MVPでは対象外とする。
+
+将来的に1人用RPGとしての基本サイクルができた後に追加する。
 
 ### レベルランキング
 

@@ -23,7 +23,8 @@
 
 - Controllerにゲームルールを書かない
 - DBテーブルとDomainモデルを完全一致させない
-- DBの物理テーブル名には `user_` / `mst_` 接頭辞を付けるが、Domainモデル名には接頭辞を付けない
+- DBの物理テーブル名には `user_` / `mst_` 接頭辞を付け、単数形にする
+- Domainモデル名にはDB接頭辞を付けない
 - Application層はユースケースを表現する
 - Domain層にゲームルールを置く
 - Infrastructure層にDBアクセスを閉じ込める
@@ -130,6 +131,7 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - WeaponId
 - HeadArmorId
 - BodyArmorId
+- LegsArmorId
 - AccessoryId
 
 主な振る舞い:
@@ -137,6 +139,7 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - EquipWeapon
 - EquipHeadArmor
 - EquipBodyArmor
+- EquipLegsArmor
 - EquipAccessory
 - CalculateTotalStatus
 
@@ -321,7 +324,6 @@ src/
     Equipments/
     Shops/
     Quests/
-    Rankings/
     Common/
 
   Game.Domain/
@@ -331,7 +333,6 @@ src/
     Equipments/
     Shops/
     Quests/
-    Rankings/
     MasterData/
     Common/
 

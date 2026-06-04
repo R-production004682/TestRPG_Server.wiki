@@ -20,10 +20,13 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 
 ## MVP 1で作成するテーブル
 
-- `user_players`
-- `mst_enemies`
-- `mst_levels`
-- `user_battle_logs`
+- `user_player`
+- `user_unit`
+- `user_party_slot`
+- `mst_enemy`
+- `mst_level`
+- `user_battle_log`
+- `mst_area`
 - `user_save_data`
 
 ## MVP 1で作成するAPI
@@ -57,4 +60,5 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 - トランザクションはApplication層で管理する
 - UnityはMySQLへ直接接続せず、必ずAPIサーバー経由で通信する
 - DBの物理テーブル名には `user_` / `mst_` 接頭辞を付ける
+- DBの物理テーブル名は単数形にする
 - Domainモデル名にはDB接頭辞を付けず、`Player` や `Enemy` のように表現する
