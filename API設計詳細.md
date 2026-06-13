@@ -22,6 +22,24 @@ API内部では、状態を変更する処理をCommand、状態を参照する�
 
 `playerId` はプロフィールの所有者、`saveDataId` は実際に操作するゲーム進行データを表す。
 
+### Enumを使用する値
+
+種類・状態・結果など、選択肢が固定されているAPI項目はClient・Server双方でEnumとして定義する。
+
+対象例:
+
+- `battleResult`
+- `questStatus`
+- `equipmentSlot`
+- `characterType`
+- `unitCondition`
+
+Enumには明示的な数値を割り当て、公開済みの数値は変更・再利用しない。ClientとServerでは、同じ概念のEnum名、メンバー名、数値を一致させる。
+
+API仕様には、利用可能なEnum値と意味を記載する。未知の値を受信した場合、暗黙的に既定値として処理せず、入力エラーまたは未対応データとして扱う。
+
+マスタデータIDやゲームバランス値など、運用中に追加・変更される値はEnumにしない。
+
 ## CQRSとは
 
 CQRSは、Command Query Responsibility Segregationの略称。

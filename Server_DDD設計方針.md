@@ -242,6 +242,46 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | AreaId | エリアID |
 | SavePosition | セーブ位置 |
 
+## 定数とEnumの方針
+
+選択肢が固定されている種類・状態・結果は、文字列や数値を直接比較せずEnumで定義する。
+
+```csharp
+public enum BattleResult
+{
+    None = 0,
+    Victory = 1,
+    Defeat = 2,
+    Escaped = 3
+}
+```
+
+Enumの対象例:
+
+- `BattleResult`
+- `QuestStatus`
+- `EquipmentSlot`
+- `CharacterType`
+- `UnitCondition`
+
+方針:
+
+- Enumには明示的な数値を割り当てる
+- 公開済みの数値は変更・再利用しない
+- DBへ保存する場合は、DB設計詳細に値と意味を記載する
+- DBから取得した値が定義済みEnumか検証する
+- Domainロジックへマジックナンバー・マジック文字列を書かない
+- 複数値の組み合わせが必要な場合のみ、必要に応じて `[Flags]` Enumを使用する
+- Clientと共有する概念は、Enum名、メンバー名、数値をClient側と一致させる
+
+次の値は、運用中に追加・変更されるためEnumにしない。
+
+- `EnemyId`、`ItemId`、`AreaId`などのマスタデータID
+- レベル上限、報酬量、価格などのゲームバランス値
+- API URLなどの環境設定値
+
+これらはマスタテーブル、設定ファイル、Value Objectなど、用途に適した方法で管理する。
+
 ## Application Service案
 
 | Application Service | ユースケース |
@@ -378,5 +418,6 @@ src/
 - Entityにsetterを無闇に公開しない
 - DB更新用の都合をDomainモデルに持ち込みすぎない
 - DTOとDomainモデルを分ける
+- 固定された種類・状態・結果はEnumで表現する
 - まずはシンプルに作り、複雑化したらContext分割を進める
 
