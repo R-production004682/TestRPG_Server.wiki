@@ -159,6 +159,22 @@ Command / Queryのディスパッチには、初期実装ではApplication Servi
 
 ## 共通仕様
 
+### Health API
+
+DBを使用せず、UnityとAPIサーバー間の疎通確認に使用する。
+
+```http
+GET /api/health
+```
+
+Response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
 ### ベースURL
 
 開発環境:
@@ -609,6 +625,7 @@ GET /api/rankings/wins
 
 | API | 種別 | Handler例 |
 | --- | --- | --- |
+| `GET /api/health` | Query | 初期段階ではControllerから固定レスポンス |
 | `POST /api/players` | Command | `CreatePlayerCommandHandler` |
 | `POST /api/players/{playerId}/saves` | Command | `CreateNewGameCommandHandler` |
 | `GET /api/players/{playerId}` | Query | `GetPlayerQueryHandler` |

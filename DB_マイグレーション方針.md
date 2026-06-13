@@ -16,27 +16,44 @@
 - 既存テーブルを変更する場合は、変更理由をメモする
 - 本番相当のデータが入ったら、安易にテーブル削除しない
 
-## 初期作成対象
+## フェーズ別作成対象
 
-MVP 1では以下のテーブルから作成する。
+設計済みのテーブルを最初からすべて作成せず、使用を開始するフェーズでMigrationを追加する。
+
+### Phase 0
+
+DBを使用しない。
+
+### MVP 1
+
+- `mst_enemy`
+
+### MVP 2
 
 - `user_player`
 - `mst_job`
-- `mst_item`
-- `mst_equipment`
 - `mst_level`
 - `mst_area`
-- `mst_enemy`
-- `mst_enemy_encounter_pattern`
-- `mst_enemy_encounter_pattern_member`
 - `user_save_data`
 - `user_unit`
+
+### MVP 4
+
 - `user_party_slot`
+- `mst_item`
 - `user_item`
+- `mst_equipment`
 - `user_equipment`
 - `user_unit_equipment`
 
-作成順と最新DDLは `DB設計詳細` を正とする。
+### MVP 5
+
+- `mst_enemy_encounter_pattern`
+- `mst_enemy_encounter_pattern_member`
+
+その他のテーブルは、使用する機能を実装するフェーズで追加する。
+
+最新DDLと外部キーを考慮した全体作成順は `DB設計詳細` を正とする。
 
 ## テーブル命名方針
 
