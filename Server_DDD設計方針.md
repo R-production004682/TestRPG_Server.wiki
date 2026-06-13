@@ -72,7 +72,9 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 | コンテキスト | 内容 |
 | --- | --- |
-| Player | プレイヤー、レベル、経験値、ゴールド |
+| Player | プレイヤープロフィール、所有するセーブデータ |
+| Save | セーブスロット、所持金、現在位置、進行状態 |
+| Unit | 勇者・仲間、職業、レベル、経験値、HP/MP |
 | Inventory | 所持アイテム |
 | Equipment | 武器、防具、装備変更 |
 | Battle | 戦闘開始、戦闘結果、報酬 |
@@ -86,27 +88,39 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 ### Player Aggregate
 
-プレイヤーの基本状態を管理する。
+プレイヤープロフィールと、所有するセーブデータを管理する。
 
 - Player
 - PlayerId
 - PlayerName
+
+主な振る舞い:
+
+- CreateSaveData
+- DeleteSaveData
+
+### Unit Aggregate
+
+勇者や仲間など、キャラクター個体の状態と成長を管理する。
+
+- Unit
+- UnitId
+- JobId
+- CharacterType
 - Level
 - Experience
-- Gold
 - HitPoint
 - MagicPoint
-- PlayerStatus
+- UnitCondition
 
 主な振る舞い:
 
 - GainExperience
-- GainGold
-- PayGold
 - LevelUp
 - RecoverHp
-- RecordWin
-- RecordLoss
+- RecoverMp
+- ChangeJob
+- ApplyCondition
 
 ### Inventory Aggregate
 
@@ -129,17 +143,17 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 - Equipment
 - WeaponId
+- ShieldId
 - HeadArmorId
 - BodyArmorId
-- LegsArmorId
 - AccessoryId
 
 主な振る舞い:
 
 - EquipWeapon
+- EquipShield
 - EquipHeadArmor
 - EquipBodyArmor
-- EquipLegsArmor
 - EquipAccessory
 - CalculateTotalStatus
 
@@ -178,9 +192,12 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 ### Save Aggregate
 
-プレイヤーのセーブ状態を管理する。
+セーブスロット単位のゲーム状態と共有資産を管理する。
 
 - SaveData
+- SaveDataId
+- SaveSlotId
+- Gold
 - CurrentAreaId
 - Position
 - LastSavedAt
@@ -190,6 +207,9 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - Save
 - Load
 - MoveArea
+- GainGold
+- PayGold
+- AddUnit
 
 ### World Progress Aggregate
 
@@ -255,6 +275,14 @@ public interface IPlayerRepo
 ```
 
 ```csharp
+public interface IUnitRepo
+{
+    Task<Unit?> FindByIdAsync(UnitId unitId);
+    Task SaveAsync(Unit unit);
+}
+```
+
+```csharp
 public interface IBattleLogRepo
 {
     Task SaveAsync(BattleLog battleLog);
@@ -277,11 +305,13 @@ public interface IMasterDataRepo
 Controller
   -> FinishBattleUseCase
     -> PlayerRepo
+    -> SaveDataRepo
+    -> UnitRepo
     -> MasterDataRepo
     -> Battle Domain Service
-    -> Player.GainExperience
-    -> Player.GainGold
-    -> Player.LevelUp
+    -> Unit.GainExperience
+    -> Unit.LevelUp
+    -> SaveData.GainGold
     -> BattleLogRepo
     -> UnitOfWork.Commit
 ```

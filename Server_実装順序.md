@@ -10,28 +10,36 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 2. ASP.NET Core Web APIプロジェクトを作成する
 3. MySQLへの接続確認を行う
 4. Player作成APIを実装する
-5. Player取得APIを実装する
-6. Enemy一覧APIを実装する
-7. 戦闘結果保存APIを実装する
-8. 経験値、ゴールド、レベルアップ処理を実装する
-9. セーブデータ保存APIを実装する
-10. セーブデータ取得APIを実装する
+5. ニューゲーム作成APIを実装する
+6. Player・セーブ一覧取得APIを実装する
+7. Enemy一覧APIを実装する
+8. 戦闘結果保存APIを実装する
+9. 経験値、ゴールド、レベルアップ処理を実装する
+10. セーブデータ保存APIを実装する
 11. UnityからAPI通信する
 
 ## MVP 1で作成するテーブル
 
 - `user_player`
+- `mst_job`
 - `user_unit`
 - `user_party_slot`
+- `mst_item`
+- `user_item`
+- `mst_equipment`
+- `user_equipment`
+- `user_unit_equipment`
 - `mst_enemy`
 - `mst_level`
-- `user_battle_log`
 - `mst_area`
+- `mst_enemy_encounter_pattern`
+- `mst_enemy_encounter_pattern_member`
 - `user_save_data`
 
 ## MVP 1で作成するAPI
 
 - `POST /api/players`
+- `POST /api/players/{playerId}/saves`
 - `GET /api/players/{playerId}`
 - `GET /api/master/enemies`
 - `POST /api/battles/result`
@@ -40,10 +48,10 @@ DDD、DB、APIを一度に作り込むと範囲が大きくなるため、まず
 
 ## MVP 2で追加する主な対象
 
-- 所持品、装備、ショップ
+- ショップ
 - 宿屋でのHP/MP全回復
 - 魔法マスタ
-- エリアマスタ
+- 戦闘履歴
 
 ## MVP 3で追加する主な対象
 

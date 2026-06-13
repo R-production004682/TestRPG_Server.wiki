@@ -21,13 +21,22 @@
 MVP 1では以下のテーブルから作成する。
 
 - `user_player`
+- `mst_job`
+- `mst_item`
+- `mst_equipment`
+- `mst_level`
+- `mst_area`
+- `mst_enemy`
+- `mst_enemy_encounter_pattern`
+- `mst_enemy_encounter_pattern_member`
+- `user_save_data`
 - `user_unit`
 - `user_party_slot`
-- `mst_enemy`
-- `mst_level`
-- `user_battle_log`
-- `mst_area`
-- `user_save_data`
+- `user_item`
+- `user_equipment`
+- `user_unit_equipment`
+
+作成順と最新DDLは `DB設計詳細` を正とする。
 
 ## テーブル命名方針
 

@@ -16,6 +16,12 @@ API内部では、状態を変更する処理をCommand、状態を参照する�
 
 サービスやDBの物理分割は行わず、まずはコード上の責務分離から始める。
 
+### セーブデータコンテキスト
+
+複数セーブスロットを独立した進行状態として扱うため、所持金、ユニット、所持品、装備、クエストなどの可変ゲーム状態を操作するAPIでは `saveDataId` を必須とする。
+
+`playerId` はプロフィールの所有者、`saveDataId` は実際に操作するゲーム進行データを表す。
+
 ## CQRSとは
 
 CQRSは、Command Query Responsibility Segregationの略称。
@@ -227,16 +233,25 @@ Response:
   "success": true,
   "data": {
     "playerId": 1,
-    "name": "ゆうしゃ",
-    "gold": 100,
-    "mainUnit": {
-      "unitId": 1,
-      "name": "ゆうしゃ",
-      "job": "HERO",
-      "level": 1,
-      "exp": 0
-    }
+    "name": "ゆうしゃ"
   }
+}
+```
+
+### ニューゲーム作成
+
+指定したセーブスロットに、初期所持金、主人公ユニット、初期位置などを作成する。
+
+```http
+POST /api/players/{playerId}/saves
+```
+
+Request:
+
+```json
+{
+  "saveSlotId": 1,
+  "heroName": "ゆうしゃ"
 }
 ```
 
@@ -254,24 +269,14 @@ Response:
   "data": {
     "playerId": 1,
     "name": "ゆうしゃ",
-    "gold": 100,
-    "units": [
+    "saves": [
       {
-        "unitId": 1,
-        "name": "ゆうしゃ",
-        "job": "HERO",
-        "level": 1,
-        "exp": 0,
-        "hp": 30,
-        "maxHp": 30,
-        "mp": 10,
-        "maxMp": 10,
-        "baseAttack": 5,
-        "baseDefense": 3,
-        "baseAgility": 3,
-        "totalAttack": 7,
-        "totalDefense": 4,
-        "totalAgility": 3
+        "saveDataId": 1,
+        "saveSlotId": 1,
+        "heroName": "ゆうしゃ",
+        "heroLevel": 1,
+        "gold": 100,
+        "savedAt": "2026-06-13T12:00:00"
       }
     ]
   }
@@ -284,6 +289,12 @@ Response:
 
 ```http
 GET /api/master/items
+```
+
+### 職業一覧取得
+
+```http
+GET /api/master/jobs
 ```
 
 ### 装備一覧取得
@@ -321,13 +332,13 @@ GET /api/master/areas
 ### 所持アイテム取得
 
 ```http
-GET /api/players/{playerId}/inventory
+GET /api/players/{playerId}/saves/{saveDataId}/inventory
 ```
 
 ### アイテム使用
 
 ```http
-POST /api/players/{playerId}/items/use
+POST /api/players/{playerId}/saves/{saveDataId}/items/use
 ```
 
 Request:
@@ -343,13 +354,13 @@ Request:
 ### 装備取得
 
 ```http
-GET /api/players/{playerId}/units/{unitId}/equipment
+GET /api/players/{playerId}/saves/{saveDataId}/units/{unitId}/equipment
 ```
 
 ### 装備変更
 
 ```http
-POST /api/players/{playerId}/units/{unitId}/equipment
+POST /api/players/{playerId}/saves/{saveDataId}/units/{unitId}/equipment
 ```
 
 Request:
@@ -357,9 +368,9 @@ Request:
 ```json
 {
   "weaponEquipmentId": 2,
+  "shieldEquipmentId": null,
   "headEquipmentId": null,
   "bodyEquipmentId": 5,
-  "legsEquipmentId": null,
   "accessoryEquipmentId": 7
 }
 ```
@@ -377,6 +388,7 @@ Request:
 ```json
 {
   "playerId": 1,
+  "saveDataId": 1,
   "unitId": 1,
   "enemyId": 1
 }
@@ -417,6 +429,7 @@ Request:
 {
   "battleId": "btl_202605300001",
   "playerId": 1,
+  "saveDataId": 1,
   "unitId": 1,
   "enemyId": 1,
   "result": "win",
@@ -469,6 +482,7 @@ Request:
 ```json
 {
   "playerId": 1,
+  "saveDataId": 1,
   "productType": "weapon",
   "productId": 2,
   "quantity": 1
@@ -480,7 +494,7 @@ Request:
 ### 宿屋で休む
 
 ```http
-POST /api/players/{playerId}/inn/rest
+POST /api/players/{playerId}/saves/{saveDataId}/inn/rest
 ```
 
 Request:
@@ -509,13 +523,13 @@ Response:
 ### クエスト一覧取得
 
 ```http
-GET /api/players/{playerId}/quests
+GET /api/players/{playerId}/saves/{saveDataId}/quests
 ```
 
 ### クエスト報酬受取
 
 ```http
-POST /api/players/{playerId}/quests/{questId}/reward
+POST /api/players/{playerId}/saves/{saveDataId}/quests/{questId}/reward
 ```
 
 ## Save API
@@ -523,13 +537,13 @@ POST /api/players/{playerId}/quests/{questId}/reward
 ### セーブデータ取得
 
 ```http
-GET /api/players/{playerId}/save
+GET /api/players/{playerId}/saves
 ```
 
 ### セーブデータ保存
 
 ```http
-POST /api/players/{playerId}/save
+POST /api/players/{playerId}/saves/{saveDataId}
 ```
 
 Request:
@@ -546,13 +560,13 @@ Request:
 ### 宝箱を開ける
 
 ```http
-POST /api/players/{playerId}/treasure-chests/{chestId}/open
+POST /api/players/{playerId}/saves/{saveDataId}/treasure-chests/{chestId}/open
 ```
 
 ### ストーリーフラグ取得
 
 ```http
-GET /api/players/{playerId}/story-flags
+GET /api/players/{playerId}/saves/{saveDataId}/story-flags
 ```
 
 ## Ranking API
@@ -596,24 +610,26 @@ GET /api/rankings/wins
 | API | 種別 | Handler例 |
 | --- | --- | --- |
 | `POST /api/players` | Command | `CreatePlayerCommandHandler` |
+| `POST /api/players/{playerId}/saves` | Command | `CreateNewGameCommandHandler` |
 | `GET /api/players/{playerId}` | Query | `GetPlayerQueryHandler` |
 | `GET /api/master/items` | Query | `GetItemsQueryHandler` |
+| `GET /api/master/jobs` | Query | `GetJobsQueryHandler` |
 | `GET /api/master/equipment` | Query | `GetEquipmentQueryHandler` |
 | `GET /api/master/enemies` | Query | `GetEnemiesQueryHandler` |
 | `GET /api/master/spells` | Query | `GetSpellsQueryHandler` |
 | `GET /api/master/areas` | Query | `GetAreasQueryHandler` |
-| `GET /api/players/{playerId}/inventory` | Query | `GetInventoryQueryHandler` |
-| `POST /api/players/{playerId}/items/use` | Command | `UseItemCommandHandler` |
-| `GET /api/players/{playerId}/units/{unitId}/equipment` | Query | `GetUnitEquipmentQueryHandler` |
-| `POST /api/players/{playerId}/units/{unitId}/equipment` | Command | `ChangeUnitEquipmentCommandHandler` |
+| `GET /api/players/{playerId}/saves/{saveDataId}/inventory` | Query | `GetInventoryQueryHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}/items/use` | Command | `UseItemCommandHandler` |
+| `GET /api/players/{playerId}/saves/{saveDataId}/units/{unitId}/equipment` | Query | `GetUnitEquipmentQueryHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}/units/{unitId}/equipment` | Command | `ChangeUnitEquipmentCommandHandler` |
 | `POST /api/battles/start` | Command | `StartBattleCommandHandler` |
 | `POST /api/battles/result` | Command | `FinishBattleCommandHandler` |
 | `GET /api/shop/products` | Query | `GetShopProductsQueryHandler` |
 | `POST /api/shop/purchase` | Command | `PurchaseProductCommandHandler` |
-| `POST /api/players/{playerId}/inn/rest` | Command | `RestAtInnCommandHandler` |
-| `GET /api/players/{playerId}/quests` | Query | `GetQuestsQueryHandler` |
-| `POST /api/players/{playerId}/quests/{questId}/reward` | Command | `ReceiveQuestRewardCommandHandler` |
-| `GET /api/players/{playerId}/save` | Query | `GetSaveDataQueryHandler` |
-| `POST /api/players/{playerId}/save` | Command | `SaveGameCommandHandler` |
-| `POST /api/players/{playerId}/treasure-chests/{chestId}/open` | Command | `OpenTreasureChestCommandHandler` |
-| `GET /api/players/{playerId}/story-flags` | Query | `GetStoryFlagsQueryHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}/inn/rest` | Command | `RestAtInnCommandHandler` |
+| `GET /api/players/{playerId}/saves/{saveDataId}/quests` | Query | `GetQuestsQueryHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}/quests/{questId}/reward` | Command | `ReceiveQuestRewardCommandHandler` |
+| `GET /api/players/{playerId}/saves` | Query | `GetSaveDataQueryHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}` | Command | `SaveGameCommandHandler` |
+| `POST /api/players/{playerId}/saves/{saveDataId}/treasure-chests/{chestId}/open` | Command | `OpenTreasureChestCommandHandler` |
+| `GET /api/players/{playerId}/saves/{saveDataId}/story-flags` | Query | `GetStoryFlagsQueryHandler` |
