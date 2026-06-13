@@ -38,26 +38,6 @@ Googleスプレッドシート上のテーブル定義をレビューし、小�
 - 敵の出現場所と編成は、エンカウント編成マスタで管理する
 - 複数セーブスロットは `user_save_data` の複合主キーで管理する
 
-### 修正した重要項目
-
-| 対象 | 修正内容 | 理由 |
-| --- | --- | --- |
-| セーブスロット | `user_save_data` をセーブ単位のルートにし、可変ゲーム状態を `save_data_id` で紐付ける | 複数セーブスロット間で所持金・仲間・所持品が共有されることを防ぐ |
-| `user_unit.job_id` | `mst_job.id` への外部キーとINDEXを追加 | 存在しない職業を防止する |
-| `user_unit` | `max_hp`, `max_mp`, `base_atk`, `base_def`, `base_agi` を削除 | `mst_level` と `mst_job` から算出可能なため |
-| `mst_level.required_exp` | `VARCHAR(50)` から `INT UNSIGNED` に変更 | 経験値は数値比較・計算を行うため |
-| `mst_job.cri_rate` | `critical_rate` に変更 | 他テーブルのカラム名と表記を統一する |
-| `mst_enemy.area_no` | 削除 | 出現エリアをエンカウント編成側で管理し、二重管理を防ぐ |
-| `mst_area.encounter_id` | 削除 | エリアから編成を1件指定せず、編成パターン側からエリアを参照する |
-| `mst_enemy_encounter_pattern` | `area_id` 外部キーを追加 | エリアと出現編成を1対多で表現する |
-| `mst_enemy_encounter_pattern_member` | `(pattern_id, enemy_id)` にユニーク制約を追加 | 同一編成内で同じ敵が重複登録されることを防ぐ |
-| `user_party_slot` | `(player_id, unit_id)` の複合外部キーを追加 | 別プレイヤーのユニット混入をDBで防ぐ |
-| `user_save_data.player_id` | `user_player.id` への外部キーを追加 | 存在しないプレイヤーのセーブデータを防ぐ |
-| `user_unit_equipment` | 所持確認・スロット一致確認はApplication層で行う | 外部キーだけでは所有関係と装備部位を保証できない |
-| `mst_enemy_encounter_pattern_mem` | 物理名を `mst_enemy_encounter_pattern_member` に統一 | 省略名と実テーブル名の不一致をなくす |
-| 装備サンプル | 盾の `equipment_type` を `ARMOR` に修正 | 盾は武器種別ではなく防具種別 |
-| 敵サンプル | ボスの `enemy_type` / `escape_type` 定数表記を修正 | 数値と定数名の不一致をなくす |
-
 ## テーブル一覧
 
 ### 作成済み・レビュー済み
