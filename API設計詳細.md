@@ -4,6 +4,153 @@
 
 サーバー内部のDDD設計やDB設計は別ページで扱う。
 
+## API設計方針
+
+APIサーバーの内部設計にはCQRSを採用する。
+
+外部へ公開するAPIは、Unityクライアントから扱いやすいREST形式を維持する。
+
+API内部では、状態を変更する処理をCommand、状態を参照する処理をQueryとして明確に分離する。
+
+初期実装では、Command側とQuery側で同じASP.NET Core API、同じMySQLデータベースを利用する。
+
+サービスやDBの物理分割は行わず、まずはコード上の責務分離から始める。
+
+## CQRSとは
+
+CQRSは、Command Query Responsibility Segregationの略称。
+
+データの更新処理と参照処理では、必要な責務や最適なモデルが異なるという考え方に基づき、処理をCommandとQueryに分離する設計パターン。
+
+### Command
+
+システムの状態を変更する処理。
+
+例:
+
+- プレイヤーを作成する
+- アイテムを使用する
+- 装備を変更する
+- 戦闘結果を保存する
+- 商品を購入する
+- セーブする
+
+Commandには、ゲームルールの検証、Domainモデルの操作、DB更新、トランザクション制御が含まれる。
+
+Commandの名前は、実行する操作が分かる命令形にする。
+
+```text
+CreatePlayerCommand
+UseItemCommand
+ChangeEquipmentCommand
+FinishBattleCommand
+PurchaseProductCommand
+SaveGameCommand
+```
+
+### Query
+
+システムの状態を変更せず、データを参照する処理。
+
+例:
+
+- プレイヤー情報を取得する
+- 所持品一覧を取得する
+- 敵マスタ一覧を取得する
+- セーブデータを取得する
+
+Queryは画面表示に必要な形式でデータを取得し、読み取り専用DTOとして返す。
+
+Queryの名前は、取得対象が分かる名前にする。
+
+```text
+GetPlayerQuery
+GetInventoryQuery
+GetEnemiesQuery
+GetSaveDataQuery
+```
+
+## DDDとCQRSの相性
+
+DDDとCQRSは、それぞれ異なる問題を扱う。
+
+| 設計 | 主な目的 |
+| --- | --- |
+| DDD | ゲームルールや業務知識をDomainモデルとして表現する |
+| CQRS | 更新処理と参照処理の責務を分離する |
+
+Command側では、AggregateやEntityを取得し、Domainモデルの振る舞いを通して状態を変更する。
+
+例えばショップ購入では、`Player.PayGold` や `Inventory.AddItem` などのDomainルールを実行した後、トランザクション内でDBを更新する。
+
+Query側では、状態を変更しないため、必ずしもDomainモデルを経由する必要はない。
+
+画面表示に必要なDTOを効率よく取得するため、読み取り専用Repository、EF CoreのNo Tracking Query、Dapperなどを使用できる。
+
+```text
+Command
+  Controller
+    -> CommandHandler
+      -> Domain Aggregate
+      -> Domain Rule
+      -> Repository
+      -> UnitOfWork
+
+Query
+  Controller
+    -> QueryHandler
+      -> Read Repository / Query Service
+      -> Read DTO
+```
+
+この分離により、更新側ではゲームルールを安全に守りながら、参照側ではUnity画面に適したデータを効率よく取得できる。
+
+## CQRS実装方針
+
+- CommandとQueryは別クラスにする
+- 1つのHandlerは1つのユースケースを担当する
+- CommandHandlerからゲームルールをControllerへ漏らさない
+- QueryHandlerは状態を変更しない
+- Command側はDomainモデルとRepositoryを利用する
+- Query側は画面表示用DTOを直接取得してよい
+- トランザクションはCommand側でのみ使用する
+- CommandとQueryで、初期段階は同じMySQLを利用する
+- DBやサービスの物理分割は、必要性が出てから検討する
+
+HTTPメソッドだけでCommandとQueryを判断せず、処理が状態を変更するかどうかで分類する。
+
+例えば `POST /api/battles/start` は、戦闘セッションを作成する場合はCommandとして扱う。
+
+## ディレクトリ構成案
+
+```text
+Game.Application/
+  Players/
+    Commands/
+      CreatePlayer/
+        CreatePlayerCommand.cs
+        CreatePlayerCommandHandler.cs
+    Queries/
+      GetPlayer/
+        GetPlayerQuery.cs
+        GetPlayerQueryHandler.cs
+
+  Battles/
+    Commands/
+      StartBattle/
+      FinishBattle/
+    Queries/
+      GetBattle/
+
+  Common/
+    Commands/
+    Queries/
+```
+
+Command / Queryのディスパッチには、初期実装ではApplication Serviceを直接呼び出す方法でもよい。
+
+処理数が増えた場合は、MediatRなどのMediatorライブラリ導入を検討する。
+
 ## 共通仕様
 
 ### ベースURL
@@ -139,18 +286,18 @@ Response:
 GET /api/master/items
 ```
 
-### 武器一覧取得
+### 装備一覧取得
 
 ```http
-GET /api/master/weapons
+GET /api/master/equipment
 ```
 
-### 防具一覧取得
+必要に応じて `equipmentType` や `slotType` をクエリパラメータに指定する。
 
 ```http
-GET /api/master/armors
+GET /api/master/equipment?equipmentType=1
+GET /api/master/equipment?slotType=5
 ```
-
 ### 敵一覧取得
 
 ```http
@@ -443,3 +590,30 @@ GET /api/rankings/wins
 | QUEST_NOT_COMPLETED | クエストが未達成 |
 | ALREADY_RECEIVED_REWARD | 報酬受取済み |
 | INTERNAL_ERROR | サーバー内部エラー |
+
+## APIとCQRSの分類
+
+| API | 種別 | Handler例 |
+| --- | --- | --- |
+| `POST /api/players` | Command | `CreatePlayerCommandHandler` |
+| `GET /api/players/{playerId}` | Query | `GetPlayerQueryHandler` |
+| `GET /api/master/items` | Query | `GetItemsQueryHandler` |
+| `GET /api/master/equipment` | Query | `GetEquipmentQueryHandler` |
+| `GET /api/master/enemies` | Query | `GetEnemiesQueryHandler` |
+| `GET /api/master/spells` | Query | `GetSpellsQueryHandler` |
+| `GET /api/master/areas` | Query | `GetAreasQueryHandler` |
+| `GET /api/players/{playerId}/inventory` | Query | `GetInventoryQueryHandler` |
+| `POST /api/players/{playerId}/items/use` | Command | `UseItemCommandHandler` |
+| `GET /api/players/{playerId}/units/{unitId}/equipment` | Query | `GetUnitEquipmentQueryHandler` |
+| `POST /api/players/{playerId}/units/{unitId}/equipment` | Command | `ChangeUnitEquipmentCommandHandler` |
+| `POST /api/battles/start` | Command | `StartBattleCommandHandler` |
+| `POST /api/battles/result` | Command | `FinishBattleCommandHandler` |
+| `GET /api/shop/products` | Query | `GetShopProductsQueryHandler` |
+| `POST /api/shop/purchase` | Command | `PurchaseProductCommandHandler` |
+| `POST /api/players/{playerId}/inn/rest` | Command | `RestAtInnCommandHandler` |
+| `GET /api/players/{playerId}/quests` | Query | `GetQuestsQueryHandler` |
+| `POST /api/players/{playerId}/quests/{questId}/reward` | Command | `ReceiveQuestRewardCommandHandler` |
+| `GET /api/players/{playerId}/save` | Query | `GetSaveDataQueryHandler` |
+| `POST /api/players/{playerId}/save` | Command | `SaveGameCommandHandler` |
+| `POST /api/players/{playerId}/treasure-chests/{chestId}/open` | Command | `OpenTreasureChestCommandHandler` |
+| `GET /api/players/{playerId}/story-flags` | Query | `GetStoryFlagsQueryHandler` |
