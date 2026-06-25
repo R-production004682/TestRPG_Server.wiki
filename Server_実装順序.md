@@ -42,11 +42,13 @@ Unity -> ASP.NET Core API -> Unity
 
 の通信が成功する。
 
-## MVP 1: 敵マスタをUnityへ表示する
+## MVP 1: 敵マスタ取得APIを作ってUnityで受け取る
 
 ### ゴール
 
-MySQLに登録した敵データを、Query API経由でUnityへ表示できる。
+MySQLに登録した敵マスタを、Query API経由で取得し、Unity側で受け取れる。
+
+この段階では、敵をフィールドにスポーンさせたり、戦闘画面に表示したりしない。目的は、今後の戦闘や探索で使うマスタデータを `MySQL -> Query API -> Unity` の流れで取得できることを確認すること。
 
 ### 作成するテーブル
 
@@ -62,7 +64,7 @@ MySQLに登録した敵データを、Query API経由でUnityへ表示できる�
 2. `mst_enemy` を作成する
 3. スライムなどの初期データを登録する
 4. `GetEnemiesQuery` / `GetEnemiesQueryHandler` を実装する
-5. UnityからAPIを呼び、敵名とステータスを表示する
+5. UnityからAPIを呼び、Consoleへ敵名とステータスを表示する
 
 ### 完了条件
 
@@ -98,6 +100,8 @@ Command APIから、プレイヤー・セーブデータ・主人公ユニット
 
 - ニューゲーム作成処理がトランザクション内で成功する
 - 作成したセーブデータと主人公をUnityへ表示できる
+
+`user_save_data` は `player_id` と `save_slot_id` の複合主キーで管理する。ロード時に必要な現在エリア、座標、回転、セーブ日時を保持し、所持金は `user_player.gold` に保持する。
 
 ## MVP 3: 1対1の戦闘と成長
 

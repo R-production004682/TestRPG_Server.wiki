@@ -73,7 +73,7 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | コンテキスト | 内容 |
 | --- | --- |
 | Player | プレイヤープロフィール、所有するセーブデータ |
-| Save | セーブスロット、所持金、現在位置、進行状態 |
+| Save | セーブスロット、現在位置、ロード復帰情報 |
 | Unit | 勇者・仲間、職業、レベル、経験値、HP/MP |
 | Inventory | 所持アイテム |
 | Equipment | 武器、防具、装備変更 |
@@ -81,7 +81,6 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 | Shop | 商品購入 |
 | Quest | クエスト進行、報酬受取 |
 | World | エリア、宝箱、ストーリー進行 |
-| Save | 現在位置、セーブ、ロード |
 | MasterData | アイテム、武器、防具、敵、レベルなどのマスタ |
 
 ## 集約設計案
@@ -192,12 +191,11 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 
 ### Save Aggregate
 
-セーブスロット単位のゲーム状態と共有資産を管理する。
+セーブスロット単位のロード復帰情報を管理する。
 
 - SaveData
-- SaveDataId
+- PlayerId
 - SaveSlotId
-- Gold
 - CurrentAreaId
 - Position
 - LastSavedAt
@@ -207,9 +205,8 @@ Domain層は、Presentation層、Application層、Infrastructure層に依存し�
 - Save
 - Load
 - MoveArea
-- GainGold
-- PayGold
-- AddUnit
+
+所持金は `user_player.gold`、ユニットや所持品は `player_id` を通して各 `user_` テーブルで管理する。`Save` Aggregateは、どのスロットからどの位置へ復帰するかに責務を絞る。
 
 ### World Progress Aggregate
 

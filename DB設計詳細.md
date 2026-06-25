@@ -35,7 +35,7 @@ Googleスプレッドシート上のテーブル定義をレビューし、小�
 - 所持金はキャラクター単位ではなく `user_player` で共有する
 - 武器、防具、装飾品は `mst_equipment` に統合する
 - 所持装備と装備中の状態は `user_equipment` / `user_unit_equipment` に分離する
-- 敵の出現場所と編成は、エンカウント編成マスタで管理する
+- MVP1では `mst_enemy.area_no` で出現エリア番号を保持し、後続MVPでエンカウント編成マスタへ拡張する
 - 複数セーブスロットは `user_save_data` の複合主キーで管理する
 
 ## テーブル一覧
@@ -78,10 +78,10 @@ Googleスプレッドシート上のテーブル定義をレビューし、小�
 
 ```text
 user_player 1 --- N user_save_data
-user_save_data 1 --- N user_unit
-user_save_data 1 --- N user_party_slot
-user_save_data 1 --- N user_item
-user_save_data 1 --- N user_equipment
+user_player 1 --- N user_unit
+user_player 1 --- N user_party_slot
+user_player 1 --- N user_item
+user_player 1 --- N user_equipment
 
 mst_job 1 --- N user_unit
 user_unit 1 --- 0..1 user_party_slot
@@ -89,6 +89,7 @@ user_unit 1 --- 0..1 user_unit_equipment
 
 mst_item 1 --- N user_item
 mst_equipment 1 --- N user_equipment
+mst_area 1 --- N user_save_data
 
 mst_area 1 --- N mst_enemy_encounter_pattern
 mst_enemy_encounter_pattern 1 --- N mst_enemy_encounter_pattern_member
@@ -192,14 +193,15 @@ mst_enemy 1 --- N mst_enemy_encounter_pattern_member
 
 ```sql
 CREATE TABLE user_player (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(30) NOT NULL,
+    gold INT NOT NULL DEFAULT 100,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 ```
 
-`user_player` はプロフィールを表し、セーブごとに変化するゲーム状態は持たない。
+`user_player` はゲーム内のプレイヤー基本情報と、冒険者一行で共有する所持ゴールドを管理する。
 
 ### mst_job
 
@@ -226,50 +228,51 @@ CREATE TABLE mst_job (
 
 ```sql
 CREATE TABLE user_unit (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    save_data_id INT UNSIGNED NOT NULL,
-    job_id INT UNSIGNED NOT NULL,
-    character_type TINYINT UNSIGNED NOT NULL,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    player_id INT NOT NULL,
+    job_id INT NOT NULL,
+    character_type INT NOT NULL,
     name VARCHAR(30) NOT NULL,
-    lv TINYINT UNSIGNED NOT NULL DEFAULT 1,
-    exp INT UNSIGNED NOT NULL DEFAULT 0,
-    hp INT UNSIGNED NOT NULL DEFAULT 30,
-    mp INT UNSIGNED NOT NULL DEFAULT 10,
-    evasion_rate TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    critical_rate TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    condition_flags INT UNSIGNED NOT NULL DEFAULT 0,
+    lv INT NOT NULL DEFAULT 1,
+    exp BIGINT NOT NULL DEFAULT 0,
+    hp INT NOT NULL DEFAULT 30,
+    max_hp INT NOT NULL DEFAULT 30,
+    mp INT NOT NULL DEFAULT 10,
+    max_mp INT NOT NULL DEFAULT 10,
+    base_atk INT NOT NULL DEFAULT 5,
+    base_def INT NOT NULL DEFAULT 3,
+    base_agi INT NOT NULL DEFAULT 3,
+    evasion_rate INT NOT NULL DEFAULT 0,
+    critical_rate INT NOT NULL DEFAULT 0,
+    condition_flags INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_user_unit_save_data FOREIGN KEY (save_data_id) REFERENCES user_save_data(id),
+    CONSTRAINT fk_user_unit_player FOREIGN KEY (player_id) REFERENCES user_player(id),
     CONSTRAINT fk_user_unit_job FOREIGN KEY (job_id) REFERENCES mst_job(id),
-    CONSTRAINT uq_user_unit_save_unit UNIQUE (save_data_id, id),
-    INDEX idx_user_unit_save_data_id (save_data_id),
+    INDEX idx_user_unit_player_id (player_id),
     INDEX idx_user_unit_job_id (job_id)
 );
 ```
 
-最大HP、最大MP、基礎攻撃力、基礎防御力、基礎素早さは `mst_level` と `mst_job` から動的計算する。
-
-将来、種やイベントによる永続能力上昇を追加する場合は、`user_unit` に重複保存せず `user_unit_stat_bonus` の追加を検討する。
+`user_unit` はプレイヤーが所持するユニット個体の現在ステータス、基礎能力値、成長度を管理する。
 
 ### user_party_slot
 
 ```sql
 CREATE TABLE user_party_slot (
-    save_data_id INT UNSIGNED NOT NULL,
-    slot_no TINYINT UNSIGNED NOT NULL,
-    unit_id INT UNSIGNED NOT NULL,
+    player_id INT NOT NULL,
+    slot_no TINYINT NOT NULL,
+    unit_id INT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (save_data_id, slot_no),
+    PRIMARY KEY (player_id, slot_no),
     CONSTRAINT uq_user_party_slot_unit UNIQUE (unit_id),
-    CONSTRAINT fk_user_party_slot_save_data FOREIGN KEY (save_data_id) REFERENCES user_save_data(id),
-    CONSTRAINT fk_user_party_slot_unit_owner
-        FOREIGN KEY (save_data_id, unit_id) REFERENCES user_unit(save_data_id, id)
+    CONSTRAINT fk_user_party_slot_player FOREIGN KEY (player_id) REFERENCES user_player(id),
+    CONSTRAINT fk_user_party_slot_unit FOREIGN KEY (unit_id) REFERENCES user_unit(id)
 );
 ```
 
-複合外部キーにより、別セーブデータが所有するユニットをパーティへ配置できないようにする。
+`user_party_slot` はプレイヤーのパーティ内の配置位置とユニットを管理する。
 
 ### mst_item
 
@@ -292,16 +295,15 @@ CREATE TABLE mst_item (
 
 ```sql
 CREATE TABLE user_item (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    save_data_id INT UNSIGNED NOT NULL,
-    item_id INT UNSIGNED NOT NULL,
-    num SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    player_id INT NOT NULL,
+    item_id INT NOT NULL,
+    num INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uq_user_item UNIQUE (save_data_id, item_id),
-    CONSTRAINT fk_user_item_save_data FOREIGN KEY (save_data_id) REFERENCES user_save_data(id),
-    CONSTRAINT fk_user_item_item FOREIGN KEY (item_id) REFERENCES mst_item(id),
-    INDEX idx_user_item_item_id (item_id)
+    CONSTRAINT uq_user_item UNIQUE (player_id, item_id),
+    CONSTRAINT fk_user_item_player FOREIGN KEY (player_id) REFERENCES user_player(id),
+    CONSTRAINT fk_user_item_item FOREIGN KEY (item_id) REFERENCES mst_item(id)
 );
 ```
 
@@ -331,16 +333,15 @@ CREATE TABLE mst_equipment (
 
 ```sql
 CREATE TABLE user_equipment (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    save_data_id INT UNSIGNED NOT NULL,
-    equipment_id INT UNSIGNED NOT NULL,
-    num SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    player_id INT NOT NULL,
+    equipment_id INT NOT NULL,
+    num INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uq_user_equipment UNIQUE (save_data_id, equipment_id),
-    CONSTRAINT fk_user_equipment_save_data FOREIGN KEY (save_data_id) REFERENCES user_save_data(id),
-    CONSTRAINT fk_user_equipment_equipment FOREIGN KEY (equipment_id) REFERENCES mst_equipment(id),
-    INDEX idx_user_equipment_equipment_id (equipment_id)
+    CONSTRAINT uq_user_equipment UNIQUE (player_id, equipment_id),
+    CONSTRAINT fk_user_equipment_player FOREIGN KEY (player_id) REFERENCES user_player(id),
+    CONSTRAINT fk_user_equipment_equipment FOREIGN KEY (equipment_id) REFERENCES mst_equipment(id)
 );
 ```
 
@@ -348,12 +349,12 @@ CREATE TABLE user_equipment (
 
 ```sql
 CREATE TABLE user_unit_equipment (
-    unit_id INT UNSIGNED PRIMARY KEY,
-    weapon_equipment_id INT UNSIGNED NULL,
-    shield_equipment_id INT UNSIGNED NULL,
-    head_equipment_id INT UNSIGNED NULL,
-    body_equipment_id INT UNSIGNED NULL,
-    accessory_equipment_id INT UNSIGNED NULL,
+    unit_id INT PRIMARY KEY,
+    weapon_equipment_id INT NULL,
+    shield_equipment_id INT NULL,
+    head_equipment_id INT NULL,
+    body_equipment_id INT NULL,
+    accessory_equipment_id INT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_user_unit_equipment_unit FOREIGN KEY (unit_id) REFERENCES user_unit(id),
@@ -410,27 +411,26 @@ CREATE TABLE mst_area (
 
 ```sql
 CREATE TABLE mst_enemy (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(50) NOT NULL,
-    lv TINYINT UNSIGNED NOT NULL,
-    max_hp INT UNSIGNED NOT NULL,
-    atk INT UNSIGNED NOT NULL,
-    def INT UNSIGNED NOT NULL,
-    agi INT UNSIGNED NOT NULL,
-    evasion_rate TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    critical_rate TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    exp_reward INT UNSIGNED NOT NULL DEFAULT 0,
-    gold_reward INT UNSIGNED NOT NULL DEFAULT 0,
-    enemy_type TINYINT UNSIGNED NOT NULL DEFAULT 1,
-    escape_type TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    lv INT NOT NULL,
+    max_hp INT NOT NULL,
+    atk INT NOT NULL,
+    def INT NOT NULL,
+    agi INT NOT NULL,
+    evasion_rate INT NOT NULL DEFAULT 0,
+    critical_rate INT NOT NULL DEFAULT 0,
+    exp_reward INT NOT NULL DEFAULT 0,
+    gold_reward INT NOT NULL DEFAULT 0,
+    area_no INT NOT NULL DEFAULT 0,
+    enemy_type INT NOT NULL DEFAULT 1,
+    escape_type INT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uq_mst_enemy_name UNIQUE (name),
-    INDEX idx_mst_enemy_type (enemy_type)
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 ```
 
-敵は複数エリアに出現できるため、`mst_enemy` 自身にはエリアIDを持たせない。
+MVP1では `area_no` を持たせ、敵マスタ単体で「どのエリアに出る敵か」を確認できるようにする。後続MVPで複数パターン・重み付き抽選が必要になった段階で、`mst_enemy_encounter_pattern` へ拡張する。
 
 ### mst_enemy_encounter_pattern
 
@@ -473,28 +473,25 @@ CREATE TABLE mst_enemy_encounter_pattern_member (
 
 ```sql
 CREATE TABLE user_save_data (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    player_id INT UNSIGNED NOT NULL,
-    save_slot_id TINYINT UNSIGNED NOT NULL,
-    gold INT UNSIGNED NOT NULL DEFAULT 100,
-    current_area_id INT UNSIGNED NOT NULL,
+    player_id INT NOT NULL,
+    save_slot_id INT NOT NULL,
+    current_area_id INT NOT NULL,
     pos_x FLOAT NOT NULL DEFAULT 0,
     pos_y FLOAT NOT NULL DEFAULT 0,
     pos_z FLOAT NOT NULL DEFAULT 0,
     rot_y FLOAT NOT NULL DEFAULT 0,
-    position_key VARCHAR(100) NULL,
+    position_key VARCHAR(255) NULL,
     saved_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT uq_user_save_data_slot UNIQUE (player_id, save_slot_id),
+    PRIMARY KEY (player_id, save_slot_id),
     CONSTRAINT fk_user_save_data_player FOREIGN KEY (player_id) REFERENCES user_player(id),
-    CONSTRAINT fk_user_save_data_area FOREIGN KEY (current_area_id) REFERENCES mst_area(id),
-    INDEX idx_user_save_data_area_id (current_area_id)
+    CONSTRAINT fk_user_save_data_area FOREIGN KEY (current_area_id) REFERENCES mst_area(id)
 );
 ```
 
 `save_slot_id` は手動セーブを `1`〜`3`、オートセーブを `99` とする。値域はApplication層で検証する。
 
-所持金、ユニット、パーティ、所持品、装備などの可変ゲーム状態は `user_save_data.id` に紐付ける。
+`user_save_data` はロード時に必要な現在位置とセーブ日時を保持する。所持金やユニットなど、プレイヤー単位で共有する状態は `user_player` や各 `user_` テーブルへ紐付ける。
 
 ## 作成順
 
